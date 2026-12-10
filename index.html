@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MOGPIT — private face-off lobbies</title>
+  <meta name="description" content="Private webcam face-off lobbies. On-device facial geometry analysis, head-to-head mog verdicts, ELO." />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2309090b'/%3E%3Cpath d='M6 24V8l10 9 10-9v16' fill='none' stroke='%23c8ff2e' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/" aria-label="MOGPIT home"><span class="logo-m">M</span>OGPIT</a>
+    <div class="me" id="meBadge"></div>
+  </header>
+
+  <!-- HOME -->
+  <main id="home" class="screen">
+    <section class="hero">
+      <p class="kicker">Private lobbies · on-device scan · ELO</p>
+      <h1>Mog or<br /><span class="acid">get mogged.</span></h1>
+      <p class="lede">Spin up a private pit, send the code to your friends, and let 468 facial landmarks settle it.
+        Ten seconds on camera. One verdict. No strangers.</p>
+
+      <div class="card entry">
+        <label class="field">
+          <span>Your name</span>
+          <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="e.g. jawline_jordan" />
+        </label>
+        <div class="entry-row">
+          <button class="btn primary" id="createBtn">Create private lobby</button>
+          <button class="btn ghost" id="soloBtn">Solo scan</button>
+        </div>
+        <div class="divider"><span>or join with a code</span></div>
+        <form class="entry-row" id="joinForm">
+          <input id="codeInput" class="code-input" maxlength="8" placeholder="CODE" autocomplete="off" spellcheck="false" />
+          <button class="btn" type="submit">Join</button>
+        </form>
+        <p class="error" id="homeError" role="alert"></p>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <h2>How the scan works</h2>
+      <ol class="steps">
+        <li><b>Track.</b> MediaPipe Face Landmarker fits a 468-point 3D mesh to your face ~30×/sec, locally in your browser.</li>
+        <li><b>Frontalise.</b> The facial symmetry plane is solved from 220 mirrored landmark pairs; every point is re-expressed in that head frame, cancelling head turn, tilt, roll and camera distance.</li>
+        <li><b>Measure.</b> Ten scale-free ratios and angles are scored with Gaussian ideal curves, calibrated against MediaPipe's canonical population-mean face.</li>
+        <li><b>Aggregate.</b> Off-angle frames are dropped; each metric is a 20% trimmed mean over the 10-second scan, with a standard error from frame-to-frame jitter.</li>
+        <li><b>Verdict.</b> Gap Δ, win probability Φ(Δ / √(SE₁² + SE₂²)), mog tier, and pairwise ELO (K = 32, margin-weighted, zero-sum).</li>
+      </ol>
+      <div class="metric-table" id="metricTable"></div>
+      <p class="fine">For fun. Facial geometry is not a measure of anyone's worth, and lighting, lens and expression move the numbers.
+        Video goes peer-to-peer between lobby members only; face analysis never leaves your device; nothing is recorded or stored.</p>
+    </section>
+  </main>
+
+  <!-- LOBBY / GAME -->
+  <main id="game" class="screen" hidden>
+    <div class="lobby-bar">
+      <div class="room">
+        <span class="muted">Lobby</span>
+        <button class="room-code" id="roomCode" title="Copy invite link"></button>
+        <button class="btn small ghost" id="copyBtn">Copy invite</button>
+      </div>
+      <div class="phase" id="phaseLabel">Waiting for players</div>
+      <div class="lobby-actions">
+        <button class="btn small ghost" id="micBtn">Mic on</button>
+        <button class="btn small primary" id="startBtn" hidden>Start round</button>
+        <button class="btn small ghost danger" id="leaveBtn">Leave</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="grid" id="grid"></div>
+      <aside class="side">
+        <div class="panel standings">
+          <h3>Lobby</h3>
+          <ul id="rosterList"></ul>
+        </div>
+        <div class="panel chat">
+          <h3>Chat</h3>
+          <div class="chat-log" id="chatLog"></div>
+          <form id="chatForm" class="chat-form">
+            <input id="chatInput" maxlength="200" placeholder="Say something…" autocomplete="off" />
+          </form>
+        </div>
+      </aside>
+    </div>
+
+    <div class="overlay" id="countdown" hidden><div class="count" id="countNum">3</div><p id="countHint">Look straight at the camera</p></div>
+
+    <div class="scanbar" id="scanbar" hidden>
+      <div class="scanbar-fill" id="scanFill"></div>
+      <span id="scanText">Scanning…</span>
+    </div>
+
+    <section class="results" id="results" hidden></section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

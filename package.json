@@ -1,0 +1,30 @@
+{
+  "name": "mogpit",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/prepare-assets.mjs && vite",
+    "build": "node scripts/prepare-assets.mjs && vite build",
+    "preview": "vite preview",
+    "peer": "peerjs --port 9000 --path /"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fj-neetizen/mog.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fj-neetizen/mog/issues"
+  },
+  "homepage": "https://github.com/fj-neetizen/mog#readme",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "peerjs": "^1.5.5"
+  },
+  "devDependencies": {
+    "peer": "^1.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true
+}
