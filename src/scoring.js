@@ -160,7 +160,7 @@ export const CANONICAL_RAW = (() => {
 })();
 // Tolerance scale: literature tolerances are population SDs; at 1·SD the population-mean face would
 // score ~8.4/10. Tightening by 0.6 puts the canonical mean face with typical real-world asymmetry
-// (~2% mirror error) at ≈5.5/10 — i.e. the median person lands mid-scale (PSL ≈ 4.9, MTN/HTN border).
+// (~2% mirror error) at ≈5.5/10 — i.e. the median person lands low in the HTN band.
 export const TOLERANCE_SCALE = 0.6;
 export const METRICS = METRIC_DEFS.map((m) => {
   const canon = CANONICAL_RAW[m.key];
@@ -228,20 +228,23 @@ export function aggregate(frames) {
   }
   const nEff = Math.max(1, valid.length / 3);
   const se = stdev(valid.map((f) => f.composite)) / Math.sqrt(nEff);
-  return { ok: true, framesTotal: frames.length, framesUsed: valid.length, composite, se, raw, scores, psl: toPsl(composite) };
+  return { ok: true, framesTotal: frames.length, framesUsed: valid.length, composite, se, raw, scores, tier: tierFor(composite) };
 }
 
-// ---------- PSL-style tier (1..8 scale, community convention) ----------
-export const PSL_TIERS = [
-  [1.0, 'Subhuman'], [2.5, 'Sub-3'], [3.25, 'Sub-5'], [4.0, 'LTN'], [4.5, 'MTN'],
-  [5.0, 'HTN'], [5.5, 'Chadlite'], [6.25, 'Chad'], [7.0, 'Gigachad'],
+// ---------- looks tier (on the 0..10 composite) ----------
+// Lower bound inclusive: a score of exactly 5.0 is HTN, 8.1 is ChadLite, 8.8 is Chad, 9.2 is Ultimate Chad.
+export const TIERS = [
+  { key: 'ltn', name: 'LTN', min: 0, max: 5 },
+  { key: 'htn', name: 'HTN', min: 5, max: 8.1 },
+  { key: 'chadlite', name: 'ChadLite', min: 8.1, max: 8.8 },
+  { key: 'chad', name: 'Chad', min: 8.8, max: 9.2 },
+  { key: 'ultimate', name: 'Ultimate Chad', min: 9.2, max: 10 },
 ];
-/** Linear map of the 0..10 composite onto the 1..8 PSL range. */
-export function toPsl(composite) {
-  const value = 1 + (7 * Math.max(0, Math.min(10, composite))) / 10;
-  let tier = PSL_TIERS[0][1];
-  for (const [min, name] of PSL_TIERS) if (value >= min) tier = name;
-  return { value, tier };
+export function tierFor(composite) {
+  const c = Number.isFinite(composite) ? composite : 0;
+  let t = TIERS[0];
+  for (const tier of TIERS) if (c >= tier.min) t = tier;
+  return t;
 }
 
 // ---------- head-to-head ----------

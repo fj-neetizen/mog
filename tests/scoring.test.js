@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CANONICAL, PAIRS, MIDLINE } from '../src/meshPairs.js';
 import {
   analyzeFrame, aggregate, compare, updateElo, eloExpected, normCdf, trimmedMean,
-  toPsl, rankFor, METRICS, ELO_START,
+  tierFor, TIERS, rankFor, METRICS, ELO_START,
 } from '../src/scoring.js';
 
 const rad = (d) => (d * Math.PI) / 180;
@@ -136,10 +136,18 @@ describe('statistics + comparisons', () => {
     expect(c.tier).toBe('Hard mog');
     expect(compare({ composite: 5.1, se: 0.3 }, { composite: 5, se: 0.3 }).tier).toBe('Dead even');
   });
-  it('PSL mapping spans 1..8', () => {
-    expect(toPsl(0).value).toBe(1);
-    expect(toPsl(10).value).toBe(8);
-    expect(toPsl(5).tier).toBe('MTN');
+  it('looks tiers follow the 0-10 bands with inclusive lower bounds', () => {
+    const cases = [
+      [0, 'LTN'], [4.99, 'LTN'], [5, 'HTN'], [8.09, 'HTN'], [8.1, 'ChadLite'], [8.79, 'ChadLite'],
+      [8.8, 'Chad'], [8.9, 'Chad'], [9.19, 'Chad'], [9.2, 'Ultimate Chad'], [10, 'Ultimate Chad'],
+      [NaN, 'LTN'], [-1, 'LTN'],
+    ];
+    for (const [score, name] of cases) expect(tierFor(score).name).toBe(name);
+  });
+  it('tiers tile 0..10 with no gaps', () => {
+    expect(TIERS[0].min).toBe(0);
+    expect(TIERS.at(-1).max).toBe(10);
+    for (let i = 1; i < TIERS.length; i++) expect(TIERS[i].min).toBe(TIERS[i - 1].max);
   });
 });
 

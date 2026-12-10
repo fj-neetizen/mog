@@ -97,7 +97,16 @@ middle of the scale.
 - Updates are symmetric, so the lobby's total ELO is conserved. A 2-player lobby reduces to classic ELO.
 - Invalid scans don't change anyone's ELO.
 
-**PSL equivalent.** `PSL = 1 + 0.7 × composite` on the community 1–8 scale, with conventional tier names.
+**Tiers.** Every score gets a tier with its own badge icon (`src/tierIcons.js`; standalone SVGs in `public/tiers/`).
+Each band includes its lower bound, so a score of exactly 8.1 is ChadLite:
+
+| Score | Tier |
+|---|---|
+| 0.0 – 5.0 | LTN |
+| 5.0 – 8.1 | HTN |
+| 8.1 – 8.8 | ChadLite |
+| 8.8 – 9.2 | Chad |
+| 9.2 – 10 | Ultimate Chad |
 
 ## Disclaimer
 

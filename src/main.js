@@ -1,7 +1,8 @@
 import './style.css';
 import {
-  METRICS, aggregate, compare, gaussScore, updateElo, rankFor, toPsl, ELO_START,
+  METRICS, aggregate, compare, gaussScore, updateElo, rankFor, tierFor, TIERS, ELO_START,
 } from './scoring.js';
+import { tierBadge, tierIcon } from './tierIcons.js';
 import { Lobby, newRoomCode, normalizeCode, cleanName, clampElo } from './lobby.js';
 import { FaceTracker, loadFaceModel } from './face.js';
 
@@ -48,6 +49,14 @@ function renderMe() {
 }
 
 // ---------- home ----------
+function renderTierLadder() {
+  $('tierLadder').replaceChildren(...[...TIERS].reverse().map((t) =>
+    h('div', { class: `ladder-row tier-${t.key}` },
+      tierIcon(t.key, 34),
+      h('b', {}, t.name),
+      h('span', { class: 'range' }, `${t.min.toFixed(1)} – ${t.max.toFixed(1)}`))));
+}
+
 function renderMetricTable() {
   $('metricTable').replaceChildren(...METRICS.map((m) =>
     h('div', { class: 'metric-row' },
@@ -219,14 +228,23 @@ function updateLiveChip() {
   t.hint.className = `hint ${hint === 'Locked on' ? 'ok' : 'bad'}`;
   const a = S.tracker.latest;
   S.liveEma = a ? (S.liveEma == null ? a.composite : S.liveEma * 0.85 + a.composite * 0.15) : S.liveEma;
-  t.live.textContent = S.liveEma != null && S.phase !== 'results' ? `LIVE ${fmt1(S.liveEma)}` : '';
-  t.live.hidden = !t.live.textContent;
+  const show = S.liveEma != null && S.phase !== 'results';
+  t.live.hidden = !show;
+  if (show) {
+    const tier = tierFor(S.liveEma);
+    if (t.live.dataset.tier !== tier.key) {
+      t.live.dataset.tier = tier.key;
+      t.live.replaceChildren(tierIcon(tier.key, 16), h('span', { class: 'live-text' }));
+    }
+    t.live.querySelector('.live-text').textContent = `LIVE ${fmt1(S.liveEma)} · ${tier.name}`;
+  }
 }
 
 function clearStamps() {
   for (const t of S.tiles.values()) {
     t.root.classList.remove('winner', 'loser');
     t.root.querySelector('.stamp')?.remove();
+    t.root.querySelector('.tile-tier')?.remove();
   }
 }
 
@@ -382,7 +400,7 @@ function hostFinalize(round) {
   S.pending = null;
   const entries = [...S.lobby.players.values()].map((p) => {
     const r = rescore(results.get(p.id));
-    return { id: p.id, name: p.name, eloBefore: p.elo, ...r, psl: r.ok ? toPsl(r.composite) : null, missing: !results.has(p.id) };
+    return { id: p.id, name: p.name, eloBefore: p.elo, ...r, tier: r.ok ? tierFor(r.composite).key : null, missing: !results.has(p.id) };
   });
   const valid = entries.filter((e) => e.ok);
   const newElo = updateElo(valid.map((e) => ({ id: e.id, elo: e.eloBefore, composite: e.composite })));
@@ -414,8 +432,12 @@ function showResults({ round, entries, matchups }) {
   const nameOf = (id) => entries.find((e) => e.id === id)?.name ?? '?';
   const ranked = entries.filter((e) => e.ok);
 
-  // tile stamps
+  // tile stamps + tier badges
   clearStamps();
+  for (const e of ranked) {
+    const t = S.tiles.get(e.id);
+    if (t) t.root.append(h('div', { class: 'tile-tier' }, tierBadge(e.composite, 22), h('b', {}, fmt2(e.composite))));
+  }
   if (ranked.length >= 2) {
     ranked.forEach((e, i) => {
       const t = S.tiles.get(e.id);
@@ -432,7 +454,8 @@ function showResults({ round, entries, matchups }) {
     verdict = h('div', { class: 'verdict' },
       h('div', {},
         h('div', { class: 'tier' }, `Round ${round} · ${top.tier}`),
-        h('h2', {}, `${ranked[0].name} `, h('span', { class: 'acid' }, top.tier === 'Dead even' ? 'ties' : 'mogs'), ` ${ranked[1].name}`)),
+        h('h2', {}, `${ranked[0].name} `, h('span', { class: 'acid' }, top.tier === 'Dead even' ? 'ties' : 'mogs'), ` ${ranked[1].name}`),
+        h('div', { class: 'verdict-tiers' }, tierBadge(ranked[0].composite, 26), h('span', { class: 'muted' }, 'vs'), tierBadge(ranked[1].composite, 26))),
       h('div', { class: 'stats' },
         h('div', {}, h('small', {}, 'Gap Δ'), h('b', {}, `+${fmt2(top.delta)}`)),
         h('div', {}, h('small', {}, 'P(true mog)'), h('b', {}, fmtP(top.pWin))),
@@ -441,9 +464,10 @@ function showResults({ round, entries, matchups }) {
     const e = ranked[0];
     verdict = h('div', { class: 'verdict' },
       h('div', {}, h('div', { class: 'tier' }, `Round ${round} · solo read`),
-        h('h2', {}, `${e.name}: ${fmt1(e.composite)} `, h('span', { class: 'acid' }, e.psl.tier))),
+        h('h2', {}, `${e.name}: ${fmt1(e.composite)}`),
+        h('div', { class: 'verdict-tiers' }, tierBadge(e.composite, 30))),
       h('div', { class: 'stats' },
-        h('div', {}, h('small', {}, 'PSL'), h('b', {}, fmt2(e.psl.value))),
+        h('div', {}, h('small', {}, 'Score'), h('b', {}, fmt2(e.composite))),
         h('div', {}, h('small', {}, '± SE'), h('b', {}, fmt2(e.se))),
         h('div', {}, h('small', {}, 'Frames'), h('b', {}, e.framesUsed))));
   } else {
@@ -462,7 +486,7 @@ function showResults({ round, entries, matchups }) {
     }
     card.append(
       h('div', { class: 'score' }, fmt2(e.composite), h('small', {}, `± ${fmt2(e.se)}`)),
-      h('div', { class: 'psl' }, `PSL ${fmt2(e.psl.value)} · ${e.psl.tier} · ${e.framesUsed} frames`),
+      h('div', { class: 'tierline' }, tierBadge(e.composite, 22), h('span', { class: 'muted' }, ` · ${e.framesUsed} frames`)),
       S.lobby.offline ? null : h('div', { class: 'elo-line' }, `ELO ${Math.round(e.eloBefore)} → ${Math.round(e.eloAfter)} `,
         h('span', { class: d >= 0 ? 'up' : 'down' }, `(${d >= 0 ? '+' : ''}${d.toFixed(1)})`), ` · ${rankFor(e.eloAfter)}`),
       h('div', { class: 'bars' }, ...METRICS.map((m) => {
@@ -504,6 +528,7 @@ function leave() {
 function boot() {
   renderMe();
   renderMetricTable();
+  renderTierLadder();
   $('nameInput').value = store.name;
   const room = normalizeCode(new URLSearchParams(location.search).get('room'));
   if (room) {
