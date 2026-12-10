@@ -52,3 +52,25 @@ export function tierBadge(composite, size = 20) {
 /** Standalone SVG documents (used to export icon files). */
 export const tierSvgFile = (key) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64" style="color:${TIER_STYLE[key].color}">${SVG[key]}</svg>\n`;
+
+/**
+ * Score with its tier attached: [icon] 7.42 HTN — the number is tinted in the tier colour.
+ * opts: size (icon px), digits (decimals), name (show tier name), prefix (text before the number).
+ */
+export function scoreWithTier(composite, { size = 22, digits = 2, name = true, prefix = '' } = {}) {
+  const t = tierFor(composite);
+  const el = document.createElement('span');
+  el.className = `score-tier tier-${t.key}`;
+  el.style.color = TIER_STYLE[t.key].color;
+  const num = document.createElement('b');
+  num.className = 'st-num';
+  num.textContent = `${prefix}${Number.isFinite(composite) ? composite.toFixed(digits) : '–'}`;
+  el.append(tierIcon(t.key, size), num);
+  if (name) {
+    const n = document.createElement('span');
+    n.className = 'st-name';
+    n.textContent = t.name;
+    el.append(n);
+  }
+  return el;
+}

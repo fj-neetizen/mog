@@ -248,8 +248,10 @@ export function tierFor(composite) {
 }
 
 // ---------- head-to-head ----------
+// A gap under TIE_MARGIN is a tie everywhere: verdict text, tile stamps and ELO (score 0.5 each).
+export const TIE_MARGIN = 0.05;
 export const MOG_TIERS = [
-  [0, 'Dead even'], [0.25, 'Slight edge'], [0.75, 'Mog'], [1.5, 'Hard mog'], [2.5, 'Total frame mog'],
+  [0, 'Dead even'], [TIE_MARGIN, 'Razor-thin edge'], [0.25, 'Slight edge'], [0.75, 'Mog'], [1.5, 'Hard mog'], [2.5, 'Total frame mog'],
 ];
 /** A vs B: score gap, probability A's true score is higher (z-test on the gap), and tier. */
 export function compare(a, b) {
@@ -283,7 +285,7 @@ export function updateElo(players, k = ELO_K) {
     for (let j = i + 1; j < n; j++) {
       const a = players[i];
       const b = players[j];
-      const sa = a.composite > b.composite + 0.05 ? 1 : b.composite > a.composite + 0.05 ? 0 : 0.5;
+      const sa = a.composite > b.composite + TIE_MARGIN ? 1 : b.composite > a.composite + TIE_MARGIN ? 0 : 0.5;
       const ea = eloExpected(a.elo, b.elo);
       const change = kk * movMultiplier(a.composite - b.composite) * (sa - ea);
       out[a.id] += change;

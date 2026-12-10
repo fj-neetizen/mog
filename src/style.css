@@ -191,3 +191,19 @@ h1 { font-size: clamp(54px, 8vw, 104px); line-height: .88; letter-spacing: -0.04
 .tile-tier { position: absolute; right: 44px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; background: rgba(9,9,11,.8); backdrop-filter: blur(6px); padding: 6px 10px; border-radius: 8px; font-size: 14px; }
 .tile-tier > b { font-family: var(--mono); }
 .tile.loser .tile-tier { filter: none; }
+
+/* score + tier, attached */
+.score-tier { display: inline-flex; align-items: center; gap: .3em; line-height: 1; }
+.score-tier .st-num { font-weight: 900; font-variant-numeric: tabular-nums; }
+.score-tier .st-name { font-weight: 800; font-size: .62em; letter-spacing: .02em; opacity: .95; }
+.score-tier.tier-ultimate .st-num, .score-tier.tier-ultimate .st-name { background: linear-gradient(90deg, #ffcf3a, #c8ff2e); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.score-tier.tier-ultimate .tier-icon svg { filter: drop-shadow(0 0 6px rgba(200,255,46,.55)) drop-shadow(0 0 14px rgba(255,207,58,.35)); }
+.pcard .score { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pcard .score .score-tier { align-self: center; }
+.pcard .score .st-name { font-size: 22px; }
+.verdict-tiers .vt { display: inline-flex; align-items: center; gap: 10px; font-size: 26px; }
+.verdict-tiers .vt-name { font-size: 15px; color: var(--muted); font-weight: 600; }
+.tile-tier .score-tier { font-size: 16px; }
+.tile-tier .st-num { font-family: var(--mono); }
+.tile .live .score-tier { font-size: 13px; }
+.tile .live > span:first-child { color: var(--muted); }

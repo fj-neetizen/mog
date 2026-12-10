@@ -83,7 +83,8 @@ middle of the scale.
 
 | Gap | Tier |
 |---|---|
-| < 0.25 | Dead even |
+| < 0.05 | Dead even (counts as a tie for ELO and stamps too) |
+| 0.05 – 0.25 | Razor-thin edge |
 | 0.25 – 0.75 | Slight edge |
 | 0.75 – 1.5 | Mog |
 | 1.5 – 2.5 | Hard mog |

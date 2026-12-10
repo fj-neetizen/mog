@@ -134,7 +134,8 @@ describe('statistics + comparisons', () => {
     expect(c.delta).toBe(2);
     expect(c.pWin).toBeGreaterThan(0.999);
     expect(c.tier).toBe('Hard mog');
-    expect(compare({ composite: 5.1, se: 0.3 }, { composite: 5, se: 0.3 }).tier).toBe('Dead even');
+    expect(compare({ composite: 5.1, se: 0.3 }, { composite: 5, se: 0.3 }).tier).toBe('Razor-thin edge');
+    expect(compare({ composite: 5.03, se: 0.3 }, { composite: 5, se: 0.3 }).tier).toBe('Dead even');
   });
   it('looks tiers follow the 0-10 bands with inclusive lower bounds', () => {
     const cases = [
@@ -159,6 +160,11 @@ describe('ELO', () => {
   it('2-player even match, narrow win = classic K/2 swing', () => {
     const r = updateElo([{ id: 'a', elo: 1000, composite: 6.1 }, { id: 'b', elo: 1000, composite: 6.0 }]);
     expect(r.a - 1000).toBeCloseTo(16 * (1 + 0.1 / 3), 6);
+  });
+  it('a Dead even gap is an ELO tie (no rating change between equals)', () => {
+    const r = updateElo([{ id: 'a', elo: 1000, composite: 6.03 }, { id: 'b', elo: 1000, composite: 6.0 }]);
+    expect(r.a).toBeCloseTo(1000, 10);
+    expect(r.b).toBeCloseTo(1000, 10);
   });
   it('is zero-sum in multiplayer lobbies', () => {
     const players = [

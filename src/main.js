@@ -1,8 +1,8 @@
 import './style.css';
 import {
-  METRICS, aggregate, compare, gaussScore, updateElo, rankFor, tierFor, TIERS, ELO_START,
+  METRICS, aggregate, compare, gaussScore, updateElo, rankFor, tierFor, TIERS, TIE_MARGIN, ELO_START,
 } from './scoring.js';
-import { tierBadge, tierIcon } from './tierIcons.js';
+import { tierIcon, scoreWithTier } from './tierIcons.js';
 import { Lobby, newRoomCode, normalizeCode, cleanName, clampElo } from './lobby.js';
 import { FaceTracker, loadFaceModel } from './face.js';
 
@@ -231,12 +231,7 @@ function updateLiveChip() {
   const show = S.liveEma != null && S.phase !== 'results';
   t.live.hidden = !show;
   if (show) {
-    const tier = tierFor(S.liveEma);
-    if (t.live.dataset.tier !== tier.key) {
-      t.live.dataset.tier = tier.key;
-      t.live.replaceChildren(tierIcon(tier.key, 16), h('span', { class: 'live-text' }));
-    }
-    t.live.querySelector('.live-text').textContent = `LIVE ${fmt1(S.liveEma)} · ${tier.name}`;
+    t.live.replaceChildren(h('span', {}, 'LIVE'), scoreWithTier(S.liveEma, { size: 16, digits: 1 }));
   }
 }
 
@@ -436,9 +431,10 @@ function showResults({ round, entries, matchups }) {
   clearStamps();
   for (const e of ranked) {
     const t = S.tiles.get(e.id);
-    if (t) t.root.append(h('div', { class: 'tile-tier' }, tierBadge(e.composite, 22), h('b', {}, fmt2(e.composite))));
+    if (t) t.root.append(h('div', { class: 'tile-tier' }, scoreWithTier(e.composite, { size: 22 })));
   }
-  if (ranked.length >= 2) {
+  const tie = ranked.length >= 2 && Math.abs(ranked[0].composite - ranked[1].composite) < TIE_MARGIN;
+  if (ranked.length >= 2 && !tie) {
     ranked.forEach((e, i) => {
       const t = S.tiles.get(e.id);
       if (!t) return;
@@ -455,19 +451,21 @@ function showResults({ round, entries, matchups }) {
       h('div', {},
         h('div', { class: 'tier' }, `Round ${round} · ${top.tier}`),
         h('h2', {}, `${ranked[0].name} `, h('span', { class: 'acid' }, top.tier === 'Dead even' ? 'ties' : 'mogs'), ` ${ranked[1].name}`),
-        h('div', { class: 'verdict-tiers' }, tierBadge(ranked[0].composite, 26), h('span', { class: 'muted' }, 'vs'), tierBadge(ranked[1].composite, 26))),
+        h('div', { class: 'verdict-tiers' },
+          h('span', { class: 'vt' }, h('span', { class: 'vt-name' }, ranked[0].name), scoreWithTier(ranked[0].composite, { size: 28 })),
+          h('span', { class: 'muted' }, 'vs'),
+          h('span', { class: 'vt' }, h('span', { class: 'vt-name' }, ranked[1].name), scoreWithTier(ranked[1].composite, { size: 28 })))),
       h('div', { class: 'stats' },
         h('div', {}, h('small', {}, 'Gap Δ'), h('b', {}, `+${fmt2(top.delta)}`)),
         h('div', {}, h('small', {}, 'P(true mog)'), h('b', {}, fmtP(top.pWin))),
-        h('div', {}, h('small', {}, 'Score'), h('b', {}, `${fmt1(ranked[0].composite)} – ${fmt1(ranked[1].composite)}`))));
+        h('div', {}, h('small', {}, 'Mog tier'), h('b', {}, top.tier))));
   } else if (ranked.length === 1) {
     const e = ranked[0];
     verdict = h('div', { class: 'verdict' },
       h('div', {}, h('div', { class: 'tier' }, `Round ${round} · solo read`),
         h('h2', {}, `${e.name}: ${fmt1(e.composite)}`),
-        h('div', { class: 'verdict-tiers' }, tierBadge(e.composite, 30))),
+        h('div', { class: 'verdict-tiers' }, scoreWithTier(e.composite, { size: 36 }))),
       h('div', { class: 'stats' },
-        h('div', {}, h('small', {}, 'Score'), h('b', {}, fmt2(e.composite))),
         h('div', {}, h('small', {}, '± SE'), h('b', {}, fmt2(e.se))),
         h('div', {}, h('small', {}, 'Frames'), h('b', {}, e.framesUsed))));
   } else {
@@ -485,8 +483,8 @@ function showResults({ round, entries, matchups }) {
       return card;
     }
     card.append(
-      h('div', { class: 'score' }, fmt2(e.composite), h('small', {}, `± ${fmt2(e.se)}`)),
-      h('div', { class: 'tierline' }, tierBadge(e.composite, 22), h('span', { class: 'muted' }, ` · ${e.framesUsed} frames`)),
+      h('div', { class: 'score' }, scoreWithTier(e.composite, { size: 50 }), h('small', {}, `± ${fmt2(e.se)}`)),
+      h('div', { class: 'tierline muted' }, `${e.framesUsed} frames scanned`),
       S.lobby.offline ? null : h('div', { class: 'elo-line' }, `ELO ${Math.round(e.eloBefore)} → ${Math.round(e.eloAfter)} `,
         h('span', { class: d >= 0 ? 'up' : 'down' }, `(${d >= 0 ? '+' : ''}${d.toFixed(1)})`), ` · ${rankFor(e.eloAfter)}`),
       h('div', { class: 'bars' }, ...METRICS.map((m) => {
